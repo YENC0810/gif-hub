@@ -445,6 +445,15 @@
         "Christmas"
       ],
       "addedAt": "2026-12-22T14:09:57.221Z"
+    },
+    {
+      "id": "2b1c47a79ca3d6ec7e72c1f1ead2e672bb1393c2f771dfbb14361906bb6d9bc6",
+      "file": "gifs/2b1c47a79ca3d6ec7e72c1f1ead2e672bb1393c2f771dfbb14361906bb6d9bc6.mp4",
+      "type": "video/mp4",
+      "tags": [
+        "AI"
+      ],
+      "addedAt": "2026-12-22T14:10:48.737Z"
     }
   ]
 }
