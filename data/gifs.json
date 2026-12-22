@@ -345,6 +345,16 @@
         "dying"
       ],
       "addedAt": "2026-12-22T14:02:02.875Z"
+    },
+    {
+      "id": "ad83929ebe68a57cde4f7754e67ce12c0e559014664147c02d4efeb7427b065e",
+      "file": "gifs/ad83929ebe68a57cde4f7754e67ce12c0e559014664147c02d4efeb7427b065e.mp4",
+      "type": "video/mp4",
+      "tags": [
+        "monkey",
+        "cry"
+      ],
+      "addedAt": "2026-12-22T14:02:44.818Z"
     }
   ]
 }
