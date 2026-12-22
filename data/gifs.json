@@ -355,6 +355,16 @@
         "cry"
       ],
       "addedAt": "2026-12-22T14:02:44.818Z"
+    },
+    {
+      "id": "caa255ba5673dd5a0e3ae605f855d78e667165200c3a0e32aa44a239c44ee3fc",
+      "file": "gifs/caa255ba5673dd5a0e3ae605f855d78e667165200c3a0e32aa44a239c44ee3fc.mp4",
+      "type": "video/mp4",
+      "tags": [
+        "cat",
+        "fight"
+      ],
+      "addedAt": "2026-12-22T14:03:13.341Z"
     }
   ]
 }
