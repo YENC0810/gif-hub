@@ -21,6 +21,29 @@ export async function copyGif(url, isVideo) {
   ]);
 }
 
+/**
+ * Copies HTML whose <img> carries the GIF bytes inline (data: URI), so the
+ * paste target gets the original animated file without fetching anything.
+ * The blob is passed as a promise so the copy keeps the click's user gesture
+ * while the file downloads.
+ * @param {string} url
+ */
+export async function copyGifInline(url) {
+  const html = (async () => {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`download failed ${res.status}`);
+    const blob = await res.blob();
+    const dataUrl = await new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result));
+      r.onerror = () => reject(r.error);
+      r.readAsDataURL(blob.type ? blob : new Blob([blob], { type: 'image/gif' }));
+    });
+    return new Blob([`<img src="${escapeAttr(dataUrl)}" alt="gif">`], { type: 'text/html' });
+  })();
+  await navigator.clipboard.write([new ClipboardItem({ 'text/html': html })]);
+}
+
 /** @param {string} text */
 export async function copyText(text) {
   if (navigator.clipboard?.writeText) {

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>複製測試</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .methods { display: grid; gap: 10px; margin: 16px 0; }
+    .method { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; }
+    .method b { min-width: 5em; }
+    .sample { max-width: 220px; border-radius: var(--radius); display: block; background: var(--surface-2); }
+    select { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); max-width: 100%; }
+  </style>
+</head>
+<body>
+  <header class="top"><h1>複製到 Teams 測試</h1><a class="btn ghost" href="./">回圖庫</a></header>
+  <p class="muted">用 Edge 或 Chrome 打開這頁。每種方法各試一次：按按鈕 → 到 Teams 按 Ctrl+V → 看會不會動。把會動的方法告訴 Claude。</p>
+  <p><select id="pick"></select></p>
+  <img id="sample" class="sample" alt="測試用的圖">
+  <div class="methods">
+    <div class="method"><b>方法 A</b><button class="btn" data-m="a">複製</button><span class="muted">目前的做法：HTML 指向圖片網址</span></div>
+    <div class="method"><b>方法 B</b><button class="btn" data-m="b">複製</button><span class="muted">HTML 內嵌整個 GIF 檔</span></div>
+    <div class="method"><b>方法 C</b><span class="muted">在上面的圖上按右鍵 →「複製圖片」</span></div>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module">
+    import { copyGif, copyGifInline } from './js/clipboard.js';
+    const toast = (msg, err = false) => { const t = document.getElementById('toast'); t.textContent = msg; t.classList.toggle('error', err); t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2000); };
+    const res = await fetch(`data/gifs.json?t=${Date.now()}`, { cache: 'no-store' });
+    const gifs = (await res.json()).gifs.filter((g) => g.type === 'image/gif');
+    const pick = document.getElementById('pick');
+    const sample = document.getElementById('sample');
+    for (const g of gifs) pick.append(new Option(g.tags.join('、') || g.id.slice(0, 8), g.file));
+    const url = () => new URL(pick.value, document.baseURI).href;
+    const show = () => { sample.src = url(); };
+    pick.addEventListener('change', show);
+    show();
+    for (const b of document.querySelectorAll('[data-m]')) {
+      b.addEventListener('click', async () => {
+        try {
+          if (b.dataset.m === 'a') await copyGif(url(), false);
+          else await copyGifInline(url());
+          toast(`方法 ${b.dataset.m.toUpperCase()} 已複製`);
+        } catch (e) { toast(`複製失敗：${e.message}`, true); }
+      });
+    }
+  </script>
+</body>
+</html>
