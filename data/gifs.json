@@ -305,6 +305,16 @@
         "broke"
       ],
       "addedAt": "2026-12-22T14:00:26.938Z"
+    },
+    {
+      "id": "3a946f1b37de0252b5d56b58e11c643cdd1bb10d9cee698474689ed2acf03608",
+      "file": "gifs/3a946f1b37de0252b5d56b58e11c643cdd1bb10d9cee698474689ed2acf03608.mp4",
+      "type": "video/mp4",
+      "tags": [
+        "cat",
+        "dying"
+      ],
+      "addedAt": "2026-12-22T14:01:38.531Z"
     }
   ]
 }
