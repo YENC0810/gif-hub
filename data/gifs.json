@@ -473,6 +473,15 @@
         "fight"
       ],
       "addedAt": "2026-12-22T14:21:35.564Z"
+    },
+    {
+      "id": "17efd9d3cc62c13857474a677ae3b9665094e178fd126bc10f1080a2d9b380d9",
+      "file": "gifs/17efd9d3cc62c13857474a677ae3b9665094e178fd126bc10f1080a2d9b380d9.mp4",
+      "type": "video/mp4",
+      "tags": [
+        "confused"
+      ],
+      "addedAt": "2026-12-22T14:22:42.819Z"
     }
   ]
 }
