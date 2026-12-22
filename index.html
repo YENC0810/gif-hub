@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>GIF Library</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e8590c'/%3E%3Ctext x='16' y='21' font-family='Arial' font-weight='700' font-size='11' fill='white' text-anchor='middle'%3EGIF%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>GIF Library</h1>
+    <div class="top-actions">
+      <button type="button" id="upload-btn" class="btn primary" hidden>上傳</button>
+      <button type="button" id="settings-btn" class="btn ghost" aria-label="設定">設定</button>
+    </div>
+  </header>
+
+  <section class="filters" aria-label="依 tag 篩選">
+    <input type="search" id="tag-search" class="tag-search" placeholder="搜尋 tag" autocomplete="off">
+    <div id="tag-bar" class="tag-bar" role="group"></div>
+  </section>
+
+  <p class="hint">點圖片就會複製，直接貼到 Teams。如果貼上沒動，請改用右鍵 →「複製圖片」。</p>
+  <div id="status" class="status" role="status" hidden></div>
+
+  <main id="grid" class="grid" aria-live="polite"></main>
+  <p id="empty" class="empty" hidden></p>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Upload -->
+  <dialog id="upload-dialog" class="dialog">
+    <form method="dialog" class="dialog-body" id="upload-form">
+      <h2>上傳動圖</h2>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" class="tab" data-mode="file" aria-selected="true">本機檔案</button>
+        <button type="button" role="tab" class="tab" data-mode="url" aria-selected="false">網址</button>
+      </div>
+
+      <div data-panel="file">
+        <label class="drop" id="drop-zone">
+          <input type="file" id="file-input" accept="image/*,video/*" hidden>
+          <span>把檔案拖到這裡，或點這裡選擇檔案</span>
+          <small>也可以直接貼上（Ctrl+V）圖片。單檔上限 15MB。</small>
+        </label>
+      </div>
+
+      <div data-panel="url" hidden>
+        <div class="row">
+          <input type="url" id="url-input" placeholder="貼上 Giphy 網址或圖片網址" autocomplete="off">
+          <button type="button" class="btn" id="url-fetch">抓取</button>
+        </div>
+        <small class="muted">Tenor 請在圖上按右鍵 →「複製圖片網址」，貼上 media.tenor.com/... 開頭的網址。</small>
+      </div>
+
+      <div id="upload-preview" class="preview" hidden></div>
+      <div id="upload-message" class="message" hidden></div>
+
+      <div id="upload-tags-wrap" hidden>
+        <h3>Tag</h3>
+        <div id="upload-tags"></div>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn ghost" data-close>取消</button>
+        <button type="button" class="btn primary" id="upload-submit" disabled>上傳</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Edit -->
+  <dialog id="edit-dialog" class="dialog">
+    <form method="dialog" class="dialog-body">
+      <h2>編輯 tag</h2>
+      <div id="edit-preview" class="preview"></div>
+      <div id="edit-tags"></div>
+      <div id="edit-message" class="message" hidden></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn danger" id="edit-delete">刪除這張</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost" data-close>取消</button>
+        <button type="button" class="btn primary" id="edit-save">儲存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Settings -->
+  <dialog id="settings-dialog" class="dialog">
+    <form method="dialog" class="dialog-body" id="settings-form">
+      <h2>設定</h2>
+      <p class="muted">貼上 GitHub fine-grained token 後，這個瀏覽器就能上傳、改 tag 和刪除。token 只存在這個瀏覽器裡，不會上傳到任何地方。建立方式請看 repo 的 README。</p>
+      <label class="field">
+        <span>GitHub token</span>
+        <input type="password" id="token-input" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
+      </label>
+      <div id="settings-message" class="message" hidden></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn danger" id="token-clear">清除 token</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost" data-close>關閉</button>
+        <button type="button" class="btn primary" id="token-save">驗證並儲存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

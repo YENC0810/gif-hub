@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "gifs": [
+    {
+      "id": "f07d000cdefeda9610be98d025a6a914d57322b24ceb6184dd8d3b644b053f70",
+      "file": "gifs/f07d000cdefeda9610be98d025a6a914d57322b24ceb6184dd8d3b644b053f70.gif",
+      "type": "image/gif",
+      "tags": [
+        "範例",
+        "彈跳"
+      ],
+      "addedAt": "2026-12-22T12:00:00.000Z"
+    },
+    {
+      "id": "123f04a1f4120e9d91bf2208d64d08d4028c79a27737768da1294a071cc0d76c",
+      "file": "gifs/123f04a1f4120e9d91bf2208d64d08d4028c79a27737768da1294a071cc0d76c.gif",
+      "type": "image/gif",
+      "tags": [
+        "範例",
+        "轉圈"
+      ],
+      "addedAt": "2026-12-22T12:01:00.000Z"
+    }
+  ]
+}
