@@ -228,6 +228,16 @@
         "dying"
       ],
       "addedAt": "2026-12-22T13:54:37.927Z"
+    },
+    {
+      "id": "3908b0d5c681aaf56e822de15f703e4ffcb59bc66c1f91f53c607cbb6f6b06f5",
+      "file": "gifs/3908b0d5c681aaf56e822de15f703e4ffcb59bc66c1f91f53c607cbb6f6b06f5.avif",
+      "type": "image/avif",
+      "tags": [
+        "cat",
+        "fight"
+      ],
+      "addedAt": "2026-12-22T13:55:01.129Z"
     }
   ]
 }
