@@ -285,6 +285,16 @@
         "fight"
       ],
       "addedAt": "2026-12-22T13:58:13.237Z"
+    },
+    {
+      "id": "4f1d83fb16140ae5efedb71828907f1063c948446eb4611b6c58bb5c21a2ef0c",
+      "file": "gifs/4f1d83fb16140ae5efedb71828907f1063c948446eb4611b6c58bb5c21a2ef0c.mp4",
+      "type": "video/mp4",
+      "tags": [
+        "cat",
+        "fight"
+      ],
+      "addedAt": "2026-12-22T13:59:05.661Z"
     }
   ]
 }
