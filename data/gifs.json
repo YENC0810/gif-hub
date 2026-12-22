@@ -325,6 +325,16 @@
         "dying"
       ],
       "addedAt": "2026-12-22T14:01:49.404Z"
+    },
+    {
+      "id": "7567720cdcaa4e99ec1e6a501b8e4a00e8af1b084d8114b7949cf9aa5214bb59",
+      "file": "gifs/7567720cdcaa4e99ec1e6a501b8e4a00e8af1b084d8114b7949cf9aa5214bb59.mp4",
+      "type": "video/mp4",
+      "tags": [
+        "cat",
+        "dying"
+      ],
+      "addedAt": "2026-12-22T14:01:55.989Z"
     }
   ]
 }
