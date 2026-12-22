@@ -286,17 +286,22 @@ for (const tab of uploadDialog.querySelectorAll('.tab')) {
   tab.addEventListener('click', () => setUploadMode(/** @type {HTMLElement} */ (tab).dataset.mode || 'file'));
 }
 
-function resetUpload() {
+/** Clears the picked file so the next one can be chosen; keeps mode and tags. */
+function clearCandidate() {
   if (candidate) URL.revokeObjectURL(candidate.previewUrl);
   candidate = null;
-  setUploadMode('file');
   /** @type {HTMLInputElement} */ ($('#file-input')).value = '';
   /** @type {HTMLInputElement} */ ($('#url-input')).value = '';
   $('#upload-preview').hidden = true;
+  /** @type {HTMLButtonElement} */ ($('#upload-submit')).disabled = true;
+}
+
+function resetUpload() {
+  clearCandidate();
+  setUploadMode('file');
   $('#upload-message').hidden = true;
   $('#upload-tags-wrap').hidden = true;
   uploadTags.set([]);
-  /** @type {HTMLButtonElement} */ ($('#upload-submit')).disabled = true;
 }
 
 $('#upload-btn').addEventListener('click', () => { resetUpload(); uploadDialog.showModal(); });
@@ -411,8 +416,8 @@ $('#upload-submit').addEventListener('click', async () => {
           try {
             await library.addTags(entry.id, tags);
             render();
-            uploadDialog.close();
-            toast('已更新 tag');
+            clearCandidate();
+            setMessage(msg, '已把 tag 加到既有那張。可以接著選下一張。', 'ok');
           } catch (e) { reportError(e, msg); }
         },
       }, '把這些 tag 加到既有那張');
@@ -421,10 +426,11 @@ $('#upload-submit').addEventListener('click', async () => {
       return;
     }
     pending.set(entry.id, { url: URL.createObjectURL(new Blob([c.bytes], { type: c.type })), since: Date.now() });
-    uploadDialog.close();
     render();
-    toast('已上傳，發佈中，約 1 到 2 分鐘後其他電腦就看得到');
     startPublishPoll();
+    // Stay open for the next one; tags are kept since batches often share them.
+    clearCandidate();
+    setMessage(msg, '已上傳！可以接著選下一張（tag 會保留，不需要的可以按 × 移除）。其他電腦約 1 到 2 分鐘後看得到。', 'ok');
   } catch (e) {
     btn.disabled = false;
     reportError(e, msg);

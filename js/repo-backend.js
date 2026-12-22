@@ -8,10 +8,12 @@
  * @property {boolean} canWrite
  * @property {(path: string) => Promise<{ text: string, sha: string | null } | null>} readText
  * @property {(path: string) => Promise<string | null>} getSha
- * @property {(path: string, bytes: Uint8Array, opts: { message: string, sha?: string | null }) => Promise<{ sha: string }>} writeFile
- *   Creates the file when sha is null/undefined, otherwise replaces the version with that sha.
- *   Throws ConflictError when the stored version differs.
- * @property {(path: string, opts: { message: string, sha: string }) => Promise<void>} deleteFile
+ * @property {(changes: FileChange[], opts: { message: string, expect: { path: string, sha: string | null } }) => Promise<void>} commit
+ *   Applies all changes as ONE commit. `expect` is an optimistic lock: if the
+ *   file at expect.path no longer has expect.sha (null = must not exist), it
+ *   throws ConflictError and changes nothing.
+ *
+ * @typedef {{ path: string, bytes: Uint8Array | null }} FileChange  bytes null = delete
  */
 
 export class ConflictError extends Error {
@@ -49,10 +51,7 @@ export function createPagesBackend(baseUrl) {
     async getSha() {
       return null;
     },
-    async writeFile() {
-      throw new AuthError('需要先在設定頁貼上 token');
-    },
-    async deleteFile() {
+    async commit() {
       throw new AuthError('需要先在設定頁貼上 token');
     },
   };

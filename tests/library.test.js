@@ -21,6 +21,22 @@ function setup(gifs = []) {
   return { backend, library };
 }
 
+/**
+ * Simulates another browser committing a manifest change right before our
+ * next commit lands, so our commit sees a stale manifest version.
+ * @param {ReturnType<typeof createMemoryBackend>} backend
+ * @param {(m: any) => void} edit
+ */
+function injectConcurrentEdit(backend, edit) {
+  backend.beforeCommit = async () => {
+    backend.beforeCommit = null;
+    const cur = await backend.readText(MANIFEST_PATH);
+    const m = JSON.parse(cur.text);
+    edit(m);
+    await backend.commit([{ path: MANIFEST_PATH, bytes: bytesOf(JSON.stringify(m)) }], { message: 'other browser', expect: { path: MANIFEST_PATH, sha: cur.sha } });
+  };
+}
+
 /** @param {ReturnType<typeof createMemoryBackend>} backend */
 async function storedManifest(backend) {
   const r = await backend.readText(MANIFEST_PATH);
@@ -147,40 +163,24 @@ describe('adding', () => {
     await assert.rejects(library.addGif({ bytes: bytesOf('x'), type: 'text/html', tags: [] }), /格式/);
   });
 
-  test('orphan file from an earlier failed upload gets its manifest entry', async () => {
+  test('an upload is one commit holding both the file and the manifest', async () => {
     const { backend, library } = setup();
     await library.load();
-    const r1 = await library.addGif({ bytes: bytesOf('orphan'), type: 'image/gif', tags: [] });
-    // Simulate a lost manifest update: remove the entry but keep the file.
-    const m = await storedManifest(backend);
-    await backend.writeFile(MANIFEST_PATH, bytesOf(manifestOf([])), { message: 'reset', sha: await backend.getSha(MANIFEST_PATH) });
-    assert.equal(m.gifs.length, 1);
-    await library.load();
-    const r2 = await library.addGif({ bytes: bytesOf('orphan'), type: 'image/gif', tags: ['x'] });
-    assert.equal(r2.status, 'added');
-    assert.equal(r2.entry.id, r1.entry.id);
-    assert.equal((await storedManifest(backend)).gifs.length, 1);
+    const r = await library.addGif({ bytes: bytesOf('one-commit'), type: 'image/gif', tags: ['a'] });
+    assert.equal(backend.commits.length, 1);
+    assert.deepEqual(backend.commits[0].paths.sort(), [MANIFEST_PATH, r.entry.file].sort());
+    assert.match(backend.commits[0].message, /^Add gif/);
   });
 
   test('manifest conflict re-reads and re-applies without losing the other change', async () => {
     const { backend, library } = setup([entry('old', ['舊'], '2026-01-01T00:00:00Z')]);
     await library.load();
-    let injected = false;
-    backend.beforeWrite = async (path) => {
-      if (path !== MANIFEST_PATH || injected) return;
-      injected = true;
-      // Another browser adds an entry between our read and our write.
-      const cur = await backend.readText(MANIFEST_PATH);
-      const m = JSON.parse(cur.text);
-      m.gifs.push(entry('other', ['別台'], '2026-01-02T00:00:00Z'));
-      backend.beforeWrite = null;
-      await backend.writeFile(MANIFEST_PATH, bytesOf(JSON.stringify(m)), { message: 'other', sha: cur.sha });
-      backend.beforeWrite = async () => {};
-    };
+    injectConcurrentEdit(backend, (m) => m.gifs.push(entry('other', ['別台'], '2026-01-02T00:00:00Z')));
     const r = await library.addGif({ bytes: bytesOf('mine'), type: 'image/gif', tags: [] });
     const ids = (await storedManifest(backend)).gifs.map((g) => g.id).sort();
     assert.deepEqual(ids, ['old', 'other', r.entry.id].sort());
     assert.equal(library.list().length, 3);
+    assert.ok(backend.files.has(r.entry.file));
   });
 });
 
@@ -193,7 +193,7 @@ describe('editing and deleting', () => {
     assert.deepEqual(e.tags, ['生氣', '上班']);
     assert.deepEqual((await storedManifest(backend)).gifs[0].tags, ['生氣', '上班']);
     assert.equal(backend.commits.length, before + 1);
-    assert.match(backend.commits.at(-1), /tag/i);
+    assert.match(backend.commits.at(-1).message, /tag/i);
   });
 
   test('addTags merges into existing tags (used for duplicates)', async () => {
@@ -214,7 +214,9 @@ describe('editing and deleting', () => {
     assert.equal(backend.files.has('gifs/a.gif'), false);
     assert.deepEqual((await storedManifest(backend)).gifs.map((g) => g.id), ['b']);
     assert.deepEqual(library.tagCounts().map((t) => t.tag), ['貓']);
-    assert.ok(backend.commits.some((c) => /delete/i.test(c)));
+    assert.equal(backend.commits.length, 1);
+    assert.deepEqual(backend.commits[0].paths.sort(), [MANIFEST_PATH, 'gifs/a.gif'].sort());
+    assert.match(backend.commits[0].message, /delete/i);
   });
 
   test('deleting an unknown id fails', async () => {
@@ -226,18 +228,7 @@ describe('editing and deleting', () => {
   test('tag edit survives a concurrent manifest change', async () => {
     const { backend, library } = setup([entry('a', ['貓'], '2026-01-01T00:00:00Z')]);
     await library.load();
-    let done = false;
-    backend.beforeWrite = async (path) => {
-      if (done || path !== MANIFEST_PATH) return;
-      done = true;
-      const cur = await backend.readText(MANIFEST_PATH);
-      const m = JSON.parse(cur.text);
-      m.gifs.push(entry('z', ['別台'], '2026-01-05T00:00:00Z'));
-      const saved = backend.beforeWrite;
-      backend.beforeWrite = null;
-      await backend.writeFile(MANIFEST_PATH, bytesOf(JSON.stringify(m)), { message: 'other', sha: cur.sha });
-      backend.beforeWrite = saved;
-    };
+    injectConcurrentEdit(backend, (m) => m.gifs.push(entry('z', ['別台'], '2026-01-05T00:00:00Z')));
     await library.updateTags('a', ['新']);
     const m = await storedManifest(backend);
     assert.deepEqual(m.gifs.map((g) => g.id).sort(), ['a', 'z']);

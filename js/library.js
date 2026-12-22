@@ -106,28 +106,30 @@ export function createLibrary({ backend, now = () => new Date().toISOString() })
   }
 
   /**
-   * Read the latest manifest, apply `change`, write it back; on a version
-   * conflict re-read and re-apply. `change` returns the commit message, or
-   * null to skip writing.
+   * Read the latest manifest, apply `change`, and commit the new manifest plus
+   * any `files` from the change as ONE commit; on a version conflict re-read
+   * and re-apply. `change` returns the commit message, or null to skip writing.
    * @template T
-   * @param {(m: Manifest) => { message: string | null, result: T }} change
+   * @param {(m: Manifest) => { message: string | null, result: T, files?: import('./repo-backend.js').FileChange[] }} change
    * @returns {Promise<T>}
    */
   async function mutate(change) {
     for (let attempt = 0; ; attempt++) {
       const { manifest: fresh, sha } = await readManifest();
-      const { message, result } = change(fresh);
+      const { message, result, files = [] } = change(fresh);
       if (message === null) {
         manifest = fresh;
         return result;
       }
       const bytes = new TextEncoder().encode(JSON.stringify(fresh, null, 2) + '\n');
       try {
-        await backend.writeFile(MANIFEST_PATH, bytes, { message, sha });
+        await backend.commit([...files, { path: MANIFEST_PATH, bytes }], { message, expect: { path: MANIFEST_PATH, sha } });
         manifest = fresh;
         return result;
       } catch (e) {
         if (!(e instanceof ConflictError) || attempt >= MAX_RETRIES) throw e;
+        // GitHub's read API can lag a moment behind a just-moved branch; back off.
+        if (attempt > 0) await new Promise((r) => setTimeout(r, 400 * attempt));
       }
     }
   }
@@ -189,19 +191,10 @@ export function createLibrary({ backend, now = () => new Date().toISOString() })
       const id = await sha256Hex(bytes);
       const file = `${GIF_DIR}/${id}.${extensionFor(type, name)}`;
 
-      // File first, then manifest: a failure in between leaves only an orphan
-      // file, which the next upload of the same content adopts. A duplicate's
-      // file already exists, so it is never rewritten; mutate() reports it.
-      if ((await backend.getSha(file)) === null) {
-        try {
-          await backend.writeFile(file, bytes, { message: `Add file ${short(id)}`, sha: null });
-        } catch (e) {
-          if (!(e instanceof ConflictError)) throw e; // created meanwhile: fine
-        }
-      }
-
+      // The file and its manifest entry land in the same commit, so a failure
+      // can never leave one without the other.
       const cleanTags = normalizeTags(tags);
-      /** @type {(m: Manifest) => { message: string | null, result: { status: 'added' | 'duplicate', entry: GifEntry } }} */
+      /** @type {(m: Manifest) => { message: string | null, result: { status: 'added' | 'duplicate', entry: GifEntry }, files?: import('./repo-backend.js').FileChange[] }} */
       const change = (m) => {
         const dup = find(m, id);
         if (dup) return { message: null, result: { status: 'duplicate', entry: dup } };
@@ -210,7 +203,7 @@ export function createLibrary({ backend, now = () => new Date().toISOString() })
         if (source) entry.source = source;
         m.gifs.push(entry);
         const tagNote = cleanTags.length ? ` [${cleanTags.join(', ')}]` : '';
-        return { message: `Add gif ${short(id)}${tagNote}`, result: { status: 'added', entry } };
+        return { message: `Add gif ${short(id)}${tagNote}`, result: { status: 'added', entry }, files: [{ path: file, bytes }] };
       };
       return mutate(change);
     },
@@ -238,17 +231,18 @@ export function createLibrary({ backend, now = () => new Date().toISOString() })
       });
     },
 
-    /** Manifest first, then file: a failure in between leaves only an orphan file. @param {string} id */
+    /** Removes the entry and its file in one commit. @param {string} id */
     async deleteGif(id) {
-      const removed = await mutate((m) => {
+      const target = find(manifest, id);
+      // Only delete a file that exists; deleting a missing path fails on GitHub.
+      const fileExists = target ? (await backend.getSha(target.file)) !== null : false;
+      return mutate((m) => {
         const e = find(m, id);
         if (!e) throw new Error('找不到這張圖，可能已經被刪除');
         m.gifs = m.gifs.filter((g) => g.id !== id);
-        return { message: `Delete gif ${short(id)} from list`, result: e };
+        const files = fileExists && e.file === target?.file ? [{ path: e.file, bytes: null }] : [];
+        return { message: `Delete gif ${short(id)}`, result: e, files };
       });
-      const sha = await backend.getSha(removed.file);
-      if (sha) await backend.deleteFile(removed.file, { message: `Delete file ${short(id)}`, sha });
-      return removed;
     },
   };
 }

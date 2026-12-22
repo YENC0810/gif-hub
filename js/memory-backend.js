@@ -1,6 +1,6 @@
 // @ts-check
 // In-memory RepoBackend, used by tests. Mirrors the GitHub backend's contract:
-// writes carry the sha the caller last read; a mismatch throws ConflictError.
+// each commit is atomic and guarded by the expected sha of one file.
 import { ConflictError } from './repo-backend.js';
 
 let shaCounter = 0;
@@ -10,8 +10,8 @@ const nextSha = () => `sha${++shaCounter}`;
  * @param {Record<string, string | Uint8Array>} [initialFiles]
  * @returns {import('./repo-backend.js').RepoBackend & {
  *   files: Map<string, { bytes: Uint8Array, sha: string }>,
- *   commits: string[],
- *   beforeWrite: ((path: string) => void | Promise<void>) | null,
+ *   commits: { message: string, paths: string[] }[],
+ *   beforeCommit: (() => void | Promise<void>) | null,
  * }}
  */
 export function createMemoryBackend(initialFiles = {}) {
@@ -23,7 +23,7 @@ export function createMemoryBackend(initialFiles = {}) {
   const backend = {
     files,
     commits: [],
-    beforeWrite: null,
+    beforeCommit: null,
     canWrite: true,
 
     async readText(path) {
@@ -35,22 +35,14 @@ export function createMemoryBackend(initialFiles = {}) {
       return files.get(path)?.sha ?? null;
     },
 
-    async writeFile(path, bytes, { message, sha }) {
-      if (backend.beforeWrite) await backend.beforeWrite(path);
-      const current = files.get(path);
-      if ((current?.sha ?? null) !== (sha ?? null)) throw new ConflictError(path);
-      const entry = { bytes, sha: nextSha() };
-      files.set(path, entry);
-      backend.commits.push(message);
-      return { sha: entry.sha };
-    },
-
-    async deleteFile(path, { message, sha }) {
-      if (backend.beforeWrite) await backend.beforeWrite(path);
-      const current = files.get(path);
-      if (!current || current.sha !== sha) throw new ConflictError(path);
-      files.delete(path);
-      backend.commits.push(message);
+    async commit(changes, { message, expect }) {
+      if (backend.beforeCommit) await backend.beforeCommit();
+      if ((files.get(expect.path)?.sha ?? null) !== expect.sha) throw new ConflictError(expect.path);
+      for (const { path, bytes } of changes) {
+        if (bytes) files.set(path, { bytes, sha: nextSha() });
+        else files.delete(path);
+      }
+      backend.commits.push({ message, paths: changes.map((c) => c.path) });
     },
   };
   return backend;

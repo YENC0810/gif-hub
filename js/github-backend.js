@@ -58,11 +58,11 @@ export function createGitHubBackend({ owner, repo, branch, token }) {
     return new Error(`GitHub 錯誤（${res.status}）：${body.message || res.statusText}`);
   }
 
-  /** @param {string} path */
-  async function getMeta(path) {
+  /** @param {string} path @param {string} [ref] branch or commit sha */
+  async function getMeta(path, ref = branch) {
     // The object media type works for files up to 100MB (the default JSON one
     // fails above 1MB); content is then empty and encoding is "none".
-    const res = await call(`${contentsUrl(path)}?ref=${encodeURIComponent(branch)}`, {
+    const res = await call(`${contentsUrl(path)}?ref=${encodeURIComponent(ref)}`, {
       headers: { Accept: 'application/vnd.github.object+json' },
     });
     if (res.status === 404) return null;
@@ -94,34 +94,38 @@ export function createGitHubBackend({ owner, repo, branch, token }) {
       return meta ? meta.sha : null;
     },
 
-    async writeFile(path, bytes, { message, sha }) {
-      const body = { message, content: toBase64(bytes), branch };
-      if (sha) body.sha = sha;
-      const res = await call(contentsUrl(path), {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      // 409: sha mismatch. 422 "sha wasn't supplied": file exists but no sha given.
-      if (res.status === 409) throw new ConflictError(path);
-      if (res.status === 422) {
-        const err = await res.json().catch(() => ({}));
-        if (/sha/i.test(err.message || '')) throw new ConflictError(path);
-        throw new Error(`GitHub 錯誤（422）：${err.message || res.statusText}`);
-      }
-      if (!res.ok) throw await errorFrom(res);
-      const json = await res.json();
-      return { sha: json.content.sha };
-    },
+    async commit(changes, { message, expect }) {
+      const repoUrl = `${API}/repos/${owner}/${repo}`;
+      /** @param {string} path @param {RequestInit} [init] */
+      const json = async (path, init) => {
+        const res = await call(`${repoUrl}${path}`, init && { ...init, headers: { 'Content-Type': 'application/json' } });
+        if (!res.ok) throw await errorFrom(res);
+        return res.json();
+      };
+      const post = (/** @type {string} */ path, /** @type {object} */ body) => json(path, { method: 'POST', body: JSON.stringify(body) });
 
-    async deleteFile(path, { message, sha }) {
-      const res = await call(contentsUrl(path), {
-        method: 'DELETE',
+      // 1. Pin the branch head and check the lock file against that exact commit.
+      const head = (await json(`/git/ref/heads/${encodeURIComponent(branch)}`)).object.sha;
+      const current = await getMeta(expect.path, head);
+      if ((current?.sha ?? null) !== expect.sha) throw new ConflictError(expect.path);
+
+      // 2. Blobs for new contents, then one tree and one commit on top of head.
+      const baseTree = (await json(`/git/commits/${head}`)).tree.sha;
+      const tree = [];
+      for (const { path, bytes } of changes) {
+        const sha = bytes ? (await post('/git/blobs', { content: toBase64(bytes), encoding: 'base64' })).sha : null;
+        tree.push({ path, mode: '100644', type: 'blob', sha });
+      }
+      const newTree = (await post('/git/trees', { base_tree: baseTree, tree })).sha;
+      const commit = (await post('/git/commits', { message, tree: newTree, parents: [head] })).sha;
+
+      // 3. Move the branch only if nobody else moved it meanwhile (no force).
+      const res = await call(`${repoUrl}/git/refs/heads/${encodeURIComponent(branch)}`, {
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message, sha, branch }),
+        body: JSON.stringify({ sha: commit, force: false }),
       });
-      if (res.status === 409) throw new ConflictError(path);
-      if (res.status === 404) return;
+      if (res.status === 422 || res.status === 409) throw new ConflictError(expect.path);
       if (!res.ok) throw await errorFrom(res);
     },
   };
