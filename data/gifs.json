@@ -454,6 +454,16 @@
         "AI"
       ],
       "addedAt": "2026-12-22T14:10:48.737Z"
+    },
+    {
+      "id": "1e53fb61fde36e0777e864b4bcf749f5f15450fd802dde5e01e52994767bebfc",
+      "file": "gifs/1e53fb61fde36e0777e864b4bcf749f5f15450fd802dde5e01e52994767bebfc.gif",
+      "type": "image/gif",
+      "tags": [
+        "cat",
+        "loading"
+      ],
+      "addedAt": "2026-12-22T14:12:35.391Z"
     }
   ]
 }
