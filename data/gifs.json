@@ -295,6 +295,16 @@
         "fight"
       ],
       "addedAt": "2026-12-22T13:59:05.661Z"
+    },
+    {
+      "id": "ffe77ea61be576f2ead37fa66e252813f207a81962ef175a7efe931dc1dd5643",
+      "file": "gifs/ffe77ea61be576f2ead37fa66e252813f207a81962ef175a7efe931dc1dd5643.mp4",
+      "type": "video/mp4",
+      "tags": [
+        "otter",
+        "broke"
+      ],
+      "addedAt": "2026-12-22T14:00:26.938Z"
     }
   ]
 }
