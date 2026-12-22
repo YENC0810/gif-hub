@@ -4,7 +4,7 @@ import { REPO, TOKEN_KEY } from './config.js';
 import { createLibrary, resolveSourceUrl, MANIFEST_PATH, MAX_BYTES } from './library.js';
 import { createPagesBackend, AuthError } from './repo-backend.js';
 import { createGitHubBackend, verifyToken } from './github-backend.js';
-import { copyGif, copyText } from './clipboard.js';
+import { copyGifInline, copyText } from './clipboard.js';
 import { createTagEditor } from './tag-editor.js';
 
 /** @typedef {import('./library.js').GifEntry} GifEntry */
@@ -162,8 +162,17 @@ function card(g) {
     title: '點一下複製',
     onclick: async () => {
       try {
-        await copyGif(urlOf(g), isVideo(g));
-        toast('已複製');
+        if (isVideo(g)) {
+          // A video can't be pasted as an inline image; the link is the best we can do.
+          await copyText(urlOf(g));
+          toast('影片無法直接貼成動圖，已複製網址');
+          return;
+        }
+        // Not-yet-published uploads: local copy first; Pages may lag, raw GitHub as backup.
+        const sources = [pending.get(g.id)?.url, urlOf(g), rawBase + g.file].filter(Boolean);
+        toast('複製中…');
+        await copyGifInline(sources);
+        toast('已複製，貼到 Teams 後等一下圖就會出現');
       } catch {
         toast('無法寫入剪貼簿，請改用右鍵 →「複製圖片」', true);
       }
@@ -173,16 +182,9 @@ function card(g) {
   const tags = el('div', { class: 'card-tags' },
     g.tags.map((t) => el('button', { type: 'button', class: 'card-tag', onclick: () => toggleTag(t) }, `#${t}`)));
 
-  const actions = el('div', { class: 'card-actions' },
-    el('button', {
-      type: 'button',
-      class: 'btn small',
-      onclick: async () => {
-        try { await copyText(urlOf(g)); toast('已複製網址'); } catch { toast('無法寫入剪貼簿', true); }
-      },
-    }, '複製網址'),
-    isOwner() ? el('button', { type: 'button', class: 'btn small ghost', onclick: () => openEdit(g.id) }, '編輯') : null,
-  );
+  const actions = isOwner()
+    ? el('div', { class: 'card-actions' }, el('button', { type: 'button', class: 'btn small ghost', onclick: () => openEdit(g.id) }, '編輯'))
+    : null;
 
   return el('figure', { class: 'card' }, media, el('figcaption', { class: 'card-foot' }, tags, actions));
 }

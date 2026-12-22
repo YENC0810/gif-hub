@@ -1,46 +1,47 @@
 // @ts-check
-// Browsers only let pages write PNG images to the clipboard, which would lose
-// the animation. Instead we copy HTML pointing at the GIF plus the plain URL,
-// and let the paste target (Teams) fetch the original file.
+// Browsers only let pages write PNG images to the clipboard, which loses the
+// animation, and HTML pointing at the GIF's URL also pastes as a still image
+// in Teams. What works in Teams: HTML whose <img> carries the GIF bytes inline
+// as a data: URI.
 
 /** @param {string} s */
 const escapeAttr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-/** @param {string} url @param {boolean} isVideo */
-export async function copyGif(url, isVideo) {
-  if (isVideo || typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
-    await copyText(url);
-    return;
+/** Downloads the first source that responds OK. @param {string[]} sources */
+async function fetchFirst(sources) {
+  let last;
+  for (const src of sources) {
+    try {
+      const res = await fetch(src);
+      if (res.ok) return await res.blob();
+      last = new Error(`download failed ${res.status}`);
+    } catch (e) {
+      last = e;
+    }
   }
-  const html = `<img src="${escapeAttr(url)}" alt="gif">`;
-  await navigator.clipboard.write([
-    new ClipboardItem({
-      'text/html': new Blob([html], { type: 'text/html' }),
-      'text/plain': new Blob([url], { type: 'text/plain' }),
-    }),
-  ]);
+  throw last || new Error('no source');
+}
+
+/** @param {Blob} blob @returns {Promise<string>} */
+function toDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob.type ? blob : new Blob([blob], { type: 'image/gif' }));
+  });
 }
 
 /**
- * Copies HTML whose <img> carries the GIF bytes inline (data: URI), so the
- * paste target gets the original animated file without fetching anything.
- * The blob is passed as a promise so the copy keeps the click's user gesture
- * while the file downloads.
- * @param {string} url
+ * Copies HTML whose <img> carries the GIF bytes inline. The blob is handed to
+ * the clipboard as a promise so the copy keeps the click's user gesture while
+ * the file downloads.
+ * @param {string[]} sources URLs to try in order
  */
-export async function copyGifInline(url) {
-  const html = (async () => {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`download failed ${res.status}`);
-    const blob = await res.blob();
-    const dataUrl = await new Promise((resolve, reject) => {
-      const r = new FileReader();
-      r.onload = () => resolve(String(r.result));
-      r.onerror = () => reject(r.error);
-      r.readAsDataURL(blob.type ? blob : new Blob([blob], { type: 'image/gif' }));
-    });
-    return new Blob([`<img src="${escapeAttr(dataUrl)}" alt="gif">`], { type: 'text/html' });
-  })();
+export async function copyGifInline(sources) {
+  const html = fetchFirst(sources)
+    .then(toDataUrl)
+    .then((dataUrl) => new Blob([`<img src="${escapeAttr(dataUrl)}" alt="gif">`], { type: 'text/html' }));
   await navigator.clipboard.write([new ClipboardItem({ 'text/html': html })]);
 }
 
