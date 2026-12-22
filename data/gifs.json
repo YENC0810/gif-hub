@@ -275,6 +275,16 @@
         "Naiwa"
       ],
       "addedAt": "2026-12-22T13:56:47.654Z"
+    },
+    {
+      "id": "6b0fa775178b36364849b065388044bc9faa87f8bf1937ce48c05c20f508b309",
+      "file": "gifs/6b0fa775178b36364849b065388044bc9faa87f8bf1937ce48c05c20f508b309.mp4",
+      "type": "video/mp4",
+      "tags": [
+        "cat",
+        "fight"
+      ],
+      "addedAt": "2026-12-22T13:58:13.237Z"
     }
   ]
 }
