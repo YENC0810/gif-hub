@@ -157,6 +157,16 @@
         "dance"
       ],
       "addedAt": "2026-12-22T13:51:30.505Z"
+    },
+    {
+      "id": "7ec321215d7b5f736949fc92830868df6221b63e98dfcfdae2407fdb66191cdd",
+      "file": "gifs/7ec321215d7b5f736949fc92830868df6221b63e98dfcfdae2407fdb66191cdd.mp4",
+      "type": "video/mp4",
+      "tags": [
+        "cat",
+        "mad"
+      ],
+      "addedAt": "2026-12-22T13:51:53.124Z"
     }
   ]
 }
