@@ -236,6 +236,43 @@ describe('editing and deleting', () => {
   });
 });
 
+describe('replaceMedia (convert to GIF)', () => {
+  test('swaps the file in one commit, keeping tags, date and source', async () => {
+    const old = { ...entry('vid', ['貓'], '2026-01-01T00:00:00Z', 'video/mp4'), file: 'gifs/vid.mp4', source: 'https://x/y.mp4' };
+    const { backend, library } = setup([old]);
+    backend.files.set('gifs/vid.mp4', { bytes: bytesOf('mp4'), sha: 'fv' });
+    await library.load();
+    const e = await library.replaceMedia('vid', { bytes: bytesOf('GIF89a-converted'), type: 'image/gif' });
+    assert.match(e.id, /^[0-9a-f]{64}$/);
+    assert.equal(e.file, `gifs/${e.id}.gif`);
+    assert.equal(e.type, 'image/gif');
+    assert.deepEqual(e.tags, ['貓']);
+    assert.equal(e.addedAt, '2026-01-01T00:00:00Z');
+    assert.equal(e.source, 'https://x/y.mp4');
+    assert.equal(backend.files.has('gifs/vid.mp4'), false);
+    assert.ok(backend.files.has(e.file));
+    assert.equal(backend.commits.length, 1);
+    assert.deepEqual((await storedManifest(backend)).gifs.map((g) => g.id), [e.id]);
+    assert.equal(library.get('vid'), null);
+  });
+
+  test('if the GIF already exists, merges tags into it and drops the video', async () => {
+    const { backend, library } = setup([entry('vid', ['影片'], '2026-01-01T00:00:00Z', 'video/mp4')]);
+    await library.load();
+    const existing = await library.addGif({ bytes: bytesOf('GIF89a-same'), type: 'image/gif', tags: ['動圖'] });
+    const e = await library.replaceMedia('vid', { bytes: bytesOf('GIF89a-same'), type: 'image/gif' });
+    assert.equal(e.id, existing.entry.id);
+    assert.deepEqual(e.tags, ['動圖', '影片']);
+    assert.deepEqual((await storedManifest(backend)).gifs.map((g) => g.id), [existing.entry.id]);
+  });
+
+  test('rejects a converted file over 15MB', async () => {
+    const { library } = setup([entry('vid', [], '2026-01-01T00:00:00Z', 'video/mp4')]);
+    await library.load();
+    await assert.rejects(library.replaceMedia('vid', { bytes: new Uint8Array(15 * 1024 * 1024 + 1), type: 'image/gif' }), /15MB/);
+  });
+});
+
 describe('resolveSourceUrl', () => {
   test('giphy share URL becomes the direct GIF URL', () => {
     assert.equal(resolveSourceUrl('https://giphy.com/gifs/cat-funny-l0MYt5jPR6QX5pnqM'), 'https://i.giphy.com/l0MYt5jPR6QX5pnqM.gif');

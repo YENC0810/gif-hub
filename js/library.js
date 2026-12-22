@@ -231,6 +231,43 @@ export function createLibrary({ backend, now = () => new Date().toISOString() })
       });
     },
 
+    /**
+     * Replaces an entry's file (e.g. an MP4 converted to GIF) in one commit,
+     * keeping tags, date and source. If the new file is already in the
+     * library, the old entry's tags merge into it and the old entry goes.
+     * @param {string} id
+     * @param {{ bytes: Uint8Array, type: string }} media
+     */
+    async replaceMedia(id, { bytes, type }) {
+      if (bytes.byteLength > MAX_BYTES) {
+        throw new Error(`轉換後的檔案太大（${(bytes.byteLength / 1024 / 1024).toFixed(1)}MB），上限是 15MB`);
+      }
+      const newId = await sha256Hex(bytes);
+      const newFile = `${GIF_DIR}/${newId}.${extensionFor(type)}`;
+      const target = find(manifest, id);
+      const oldFileExists = target ? (await backend.getSha(target.file)) !== null : false;
+      return mutate((m) => {
+        const old = find(m, id);
+        if (!old) throw new Error('找不到這張圖，可能已經被刪除');
+        const files = [];
+        if (oldFileExists && old.file === target?.file && old.file !== newFile) files.push({ path: old.file, bytes: null });
+        const existing = find(m, newId);
+        let result;
+        if (existing && existing !== old) {
+          existing.tags = normalizeTags([...existing.tags, ...old.tags]);
+          m.gifs = m.gifs.filter((g) => g !== old);
+          result = existing;
+        } else {
+          old.id = newId;
+          old.file = newFile;
+          old.type = type;
+          files.push({ path: newFile, bytes });
+          result = old;
+        }
+        return { message: `Convert ${short(id)} to ${extensionFor(type)} (${short(newId)})`, result, files };
+      });
+    },
+
     /** Removes the entry and its file in one commit. @param {string} id */
     async deleteGif(id) {
       const target = find(manifest, id);

@@ -232,6 +232,8 @@ button, input { font: inherit; color: inherit; }
 .message.ok { color: var(--ok); }
 .message button { margin-top: 8px; }
 
+.convert-section { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; border-top: 1px solid var(--border); padding-top: 14px; }
+
 .tag-editor { display: flex; flex-direction: column; gap: 8px; }
 .tag-editor .selected { display: flex; flex-wrap: wrap; gap: 6px; }
 .tag-editor .selected .chip { cursor: default; background: var(--accent-soft); border-color: transparent; }

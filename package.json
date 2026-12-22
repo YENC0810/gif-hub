@@ -8,6 +8,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.15.3",
+    "gifenc": "^1.0.3",
     "typescript": "^5.8.3"
   }
 }

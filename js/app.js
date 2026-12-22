@@ -5,6 +5,7 @@ import { createLibrary, resolveSourceUrl, MANIFEST_PATH, MAX_BYTES } from './lib
 import { createPagesBackend, AuthError } from './repo-backend.js';
 import { createGitHubBackend, verifyToken } from './github-backend.js';
 import { copyGifInline, copyText } from './clipboard.js';
+import { convertToGif, needsConversion } from './convert.js';
 import { createTagEditor } from './tag-editor.js';
 
 /** @typedef {import('./library.js').GifEntry} GifEntry */
@@ -25,6 +26,7 @@ const el = (/** @type {string} */ tag, /** @type {Record<string, any>} */ props 
 const pagesBase = new URL('./', document.baseURI).href;
 const rawBase = `https://raw.githubusercontent.com/${REPO.owner}/${REPO.repo}/${REPO.branch}/`;
 const pages = createPagesBackend(pagesBase);
+const MAX_INPUT_TO_CONVERT = 60 * 1024 * 1024;
 
 // ---------- storage ----------
 function readToken() {
@@ -242,9 +244,58 @@ function openSettings() {
   const d = /** @type {HTMLDialogElement} */ ($('#settings-dialog'));
   /** @type {HTMLInputElement} */ ($('#token-input')).value = token;
   $('#settings-message').hidden = true;
+  if (!converting) $('#convert-message').hidden = true;
+  refreshConvertSection();
   d.showModal();
 }
 $('#settings-btn').addEventListener('click', openSettings);
+
+// Batch conversion of existing videos / animated WebP / AVIF to GIF
+let converting = false;
+const convertible = () => library.list().filter((g) => needsConversion(g.type));
+
+function refreshConvertSection() {
+  const section = $('#convert-section');
+  const n = convertible().length;
+  // Stay visible after a run so its summary can be read.
+  section.hidden = !isOwner() || (!n && !converting && $('#convert-message').hidden);
+  $('#convert-info').textContent = n
+    ? `圖庫裡有 ${n} 個影片或 WebP / AVIF 動圖，貼到 Teams 不會動。轉成 GIF 後就能貼出動圖，tag 會保留，原始檔會被取代。每個大約幾秒，轉換時請不要關掉這個視窗。`
+    : '所有圖都已經是 GIF 了。';
+  /** @type {HTMLButtonElement} */ ($('#convert-all')).disabled = converting || !n;
+}
+
+$('#convert-all').addEventListener('click', async () => {
+  const msg = $('#convert-message');
+  const items = convertible();
+  converting = true;
+  refreshConvertSection();
+  let ok = 0;
+  /** @type {string[]} */
+  const failed = [];
+  for (const [i, g] of items.entries()) {
+    const label = `(${i + 1}/${items.length}) ${g.tags.join('、') || g.id.slice(0, 8)}`;
+    try {
+      setMessage(msg, `${label}：下載中…`);
+      const res = await fetch(urlOf(g)).catch(() => null);
+      const blob = res && res.ok ? await res.blob() : await (await fetch(rawBase + g.file)).blob();
+      const bytes = await convertToGif(blob, g.type, (text) => setMessage(msg, `${label}：${text}`));
+      setMessage(msg, `${label}：上傳中…`);
+      const entry = await library.replaceMedia(g.id, { bytes, type: 'image/gif' });
+      pending.set(entry.id, { url: URL.createObjectURL(new Blob([bytes], { type: 'image/gif' })), since: Date.now() });
+      ok++;
+      render();
+    } catch (e) {
+      failed.push(`${label}：${e.message}`);
+      if (e instanceof AuthError) { reportError(e); break; }
+    }
+  }
+  converting = false;
+  startPublishPoll();
+  refreshConvertSection();
+  const summary = `完成：轉換了 ${ok} 個${failed.length ? `，${failed.length} 個失敗` : ''}。其他電腦約幾分鐘後會看到更新。`;
+  setMessage(msg, summary, failed.length ? 'error' : 'ok', ...failed.map((f) => el('div', {}, f)));
+});
 
 $('#token-save').addEventListener('click', async () => {
   const input = /** @type {HTMLInputElement} */ ($('#token-input'));
@@ -309,34 +360,57 @@ function resetUpload() {
 $('#upload-btn').addEventListener('click', () => { resetUpload(); uploadDialog.showModal(); });
 uploadDialog.addEventListener('close', () => { if (candidate) { URL.revokeObjectURL(candidate.previewUrl); candidate = null; } });
 
-/** @param {Blob} blob @param {string} name @param {string} [source] */
+let pickSeq = 0;
+
+/** Hides the preview and disables upload, so a rejected pick can't upload an earlier one. */
+function dropCandidate() {
+  if (candidate) URL.revokeObjectURL(candidate.previewUrl);
+  candidate = null;
+  $('#upload-preview').hidden = true;
+  $('#upload-tags-wrap').hidden = true;
+  /** @type {HTMLButtonElement} */ ($('#upload-submit')).disabled = true;
+}
+
+/**
+ * Takes a picked/downloaded file; videos and animated WebP/AVIF are converted
+ * to GIF first, because Teams only pastes GIFs as moving images.
+ * @param {Blob} blob @param {string} name @param {string} [source]
+ */
 async function setCandidate(blob, name, source) {
   const msg = $('#upload-message');
-  const type = blob.type || guessType(name);
-  const problem = !/^(image|video)\//.test(type)
-    ? `不支援這個格式（${type || '未知'}），只接受圖片或影片`
-    : blob.size > MAX_BYTES ? `檔案太大（${(blob.size / 1024 / 1024).toFixed(1)}MB），上限是 15MB` : '';
-  if (candidate) URL.revokeObjectURL(candidate.previewUrl);
-  if (problem) {
-    // Drop any earlier pick so its file can't be uploaded under this one's tags.
-    candidate = null;
-    $('#upload-preview').hidden = true;
-    $('#upload-tags-wrap').hidden = true;
-    /** @type {HTMLButtonElement} */ ($('#upload-submit')).disabled = true;
-    setMessage(msg, problem, 'error');
+  const seq = ++pickSeq;
+  let type = blob.type || guessType(name);
+  dropCandidate();
+  if (!/^(image|video)\//.test(type)) { setMessage(msg, `不支援這個格式（${type || '未知'}），只接受圖片或影片`, 'error'); return; }
+  const convert = needsConversion(type);
+  // Videos shrink a lot when converted, so allow bigger inputs for them.
+  const inputLimit = convert ? MAX_INPUT_TO_CONVERT : MAX_BYTES;
+  if (blob.size > inputLimit) {
+    setMessage(msg, `檔案太大（${(blob.size / 1024 / 1024).toFixed(1)}MB），上限是 ${inputLimit / 1024 / 1024}MB`, 'error');
     return;
   }
-  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let bytes;
+  if (convert) {
+    setMessage(msg, '轉換成 GIF 中…');
+    try {
+      bytes = await convertToGif(blob, type, (text) => { if (seq === pickSeq) setMessage(msg, text); });
+    } catch (e) {
+      if (seq === pickSeq) setMessage(msg, `轉換失敗：${e.message}`, 'error');
+      return;
+    }
+    type = 'image/gif';
+    name = name.replace(/\.[a-z0-9]+$/i, '') + '.gif';
+  } else {
+    bytes = new Uint8Array(await blob.arrayBuffer());
+  }
+  if (seq !== pickSeq) return; // another file was picked meanwhile
   const previewUrl = URL.createObjectURL(new Blob([bytes], { type }));
   candidate = { bytes, type, name, source, previewUrl };
   const preview = $('#upload-preview');
-  preview.replaceChildren(type.startsWith('video/')
-    ? el('video', { src: previewUrl, muted: true, autoplay: true, loop: true, playsinline: true })
-    : el('img', { src: previewUrl, alt: '預覽' }));
-  const v = preview.querySelector('video');
-  if (v) v.muted = true;
+  preview.replaceChildren(el('img', { src: previewUrl, alt: '預覽' }));
   preview.hidden = false;
-  msg.hidden = true;
+  if (convert) setMessage(msg, `已轉成 GIF（${(bytes.byteLength / 1024 / 1024).toFixed(1)}MB），確認預覽沒問題就可以上傳。`, 'ok');
+  else msg.hidden = true;
   $('#upload-tags-wrap').hidden = false;
   /** @type {HTMLButtonElement} */ ($('#upload-submit')).disabled = false;
   uploadTags.focus();
