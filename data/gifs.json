@@ -2,16 +2,6 @@
   "version": 1,
   "gifs": [
     {
-      "id": "123f04a1f4120e9d91bf2208d64d08d4028c79a27737768da1294a071cc0d76c",
-      "file": "gifs/123f04a1f4120e9d91bf2208d64d08d4028c79a27737768da1294a071cc0d76c.gif",
-      "type": "image/gif",
-      "tags": [
-        "範例",
-        "轉圈"
-      ],
-      "addedAt": "2026-12-22T12:01:00.000Z"
-    },
-    {
       "id": "06b3bf2e31c1b3955c76a9692572d542da2d7e513b08a24d785049797543bb97",
       "file": "gifs/06b3bf2e31c1b3955c76a9692572d542da2d7e513b08a24d785049797543bb97.gif",
       "type": "image/gif",
