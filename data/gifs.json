@@ -147,6 +147,16 @@
         "sleep"
       ],
       "addedAt": "2026-12-22T13:21:37.664Z"
+    },
+    {
+      "id": "c244c433b5369f237c725b58d0fbd57624cc84105aab97861e6a44390ff0822d",
+      "file": "gifs/c244c433b5369f237c725b58d0fbd57624cc84105aab97861e6a44390ff0822d.mp4",
+      "type": "video/mp4",
+      "tags": [
+        "cat",
+        "dance"
+      ],
+      "addedAt": "2026-12-22T13:51:30.505Z"
     }
   ]
 }
