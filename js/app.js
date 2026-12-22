@@ -135,7 +135,8 @@ function renderTagBar() {
 }
 
 function toggleTag(/** @type {string} */ tag) {
-  selectedTags = selectedTags.includes(tag) ? selectedTags.filter((t) => t !== tag) : [...selectedTags, tag];
+  // Single-select: picking a tag replaces the selection; picking it again goes back to 全部.
+  selectedTags = selectedTags.includes(tag) ? [] : [tag];
   render();
 }
 
