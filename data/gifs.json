@@ -625,6 +625,16 @@
         "clean"
       ],
       "addedAt": "2026-12-23T11:22:57.810Z"
+    },
+    {
+      "id": "3ea99adc13391db9a5355c92213ca15e5dc5128e9d2ab31e703c9764d5f9c671",
+      "file": "gifs/3ea99adc13391db9a5355c92213ca15e5dc5128e9d2ab31e703c9764d5f9c671.gif",
+      "type": "image/gif",
+      "tags": [
+        "monkey",
+        "confused"
+      ],
+      "addedAt": "2026-12-23T11:25:07.420Z"
     }
   ]
 }
