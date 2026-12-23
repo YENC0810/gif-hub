@@ -157,7 +157,7 @@ button, input { font: inherit; color: inherit; }
 .btn.small { height: 28px; padding: 0 8px; font-size: 12px; }
 
 /* Filters */
-.filters { display: flex; flex-direction: column; gap: 12px; }
+.filters { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
 .tag-search, .row input, .field input, .tag-editor input {
   height: 32px;
   padding: 0 12px;
