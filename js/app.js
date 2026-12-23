@@ -142,9 +142,16 @@ function toggleTag(/** @type {string} */ tag) {
   render();
 }
 
+const PINNED_TAG = 'cat';
+
 function renderGrid() {
   const grid = $('#grid');
-  const items = library.filterByTags(selectedTags);
+  let items = library.filterByTags(selectedTags);
+  // In the "全部" view, #cat images come first (each group stays newest first).
+  if (!selectedTags.length) {
+    const isCat = (g) => g.tags.some((t) => t.toLowerCase() === PINNED_TAG);
+    items = [...items.filter(isCat), ...items.filter((g) => !isCat(g))];
+  }
   grid.replaceChildren(...items.map(card));
   const empty = $('#empty');
   if (!library.list().length) {
