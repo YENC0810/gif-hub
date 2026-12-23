@@ -8,7 +8,7 @@
 
 ## Solution
 
-一個叫 **GIF Hub**（原名 GIF Library）的靜態網站，放在 GitHub Pages（`https://yenc0810.github.io/gif-library/`），資料全部存在公開 repo `YENC0810/gif-library`：
+一個叫 **GIF Hub**（原名 GIF Library）的靜態網站，放在 GitHub Pages（`https://yenc0810.github.io/gif-hub/`，原本是 gif-library），資料全部存在公開 repo `YENC0810/gif-hub`：
 
 - 動圖檔案存在 repo 裡，所有圖的 tag 存在一個 JSON 清單檔。
 - 任何人打開網站都能瀏覽、用 tag 篩選、點一下複製。

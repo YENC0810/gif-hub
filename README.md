@@ -14,9 +14,9 @@
 
 1. 到 GitHub 右上角頭像 → **Settings** → 左側最下面 **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**。
 2. 填寫：
-   - **Token name**：`gif-library`
+   - **Token name**：`gif-hub`
    - **Expiration**：選 **Custom**，設一年後的日期
-   - **Repository access**：選 **Only select repositories**，只勾 `gif-library`
+   - **Repository access**：選 **Only select repositories**，只勾 `gif-hub`（原名 gif-library，改名前建立的 token 不用重建）
    - **Permissions** → **Repository permissions** → **Contents**：選 **Read and write**（其他都不用開）
 3. 按 **Generate token**，複製以 `github_pat_` 開頭的那串字。這個頁面關掉後就看不到了。
 4. 打開網站 → 右上角 **設定** → 貼上 → **驗證並儲存**。
