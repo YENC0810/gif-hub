@@ -635,6 +635,15 @@
         "confused"
       ],
       "addedAt": "2026-12-23T11:25:07.420Z"
+    },
+    {
+      "id": "48a55f4427b00342c2ec536c77012537a30cc2f43ce6c2b7fbd882b8d812cdd4",
+      "file": "gifs/48a55f4427b00342c2ec536c77012537a30cc2f43ce6c2b7fbd882b8d812cdd4.gif",
+      "type": "image/gif",
+      "tags": [
+        "dog"
+      ],
+      "addedAt": "2026-12-23T11:25:53.952Z"
     }
   ]
 }
