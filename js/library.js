@@ -1,5 +1,5 @@
 // @ts-check
-// Library: the data layer for GIF Library. All reads and writes go through an
+// Library: the data layer for GIF Hub. All reads and writes go through an
 // injected RepoBackend, so the same code runs against GitHub, Pages or memory.
 import { ConflictError } from './repo-backend.js';
 

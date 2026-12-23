@@ -1,4 +1,4 @@
-# GIF Library
+# GIF Hub
 
 收藏好笑動圖的個人圖庫。用 tag 分類，點一下就能複製貼到 Teams。
 
