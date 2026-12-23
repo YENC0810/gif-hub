@@ -108,9 +108,26 @@ button, input { font: inherit; color: inherit; }
   margin-bottom: 16px;
   border-bottom: 1px solid var(--border);
 }
-.top h1 { margin: 0; font-size: 20px; font-weight: 600; }
-.top h1 .home { color: inherit; text-decoration: none; }
-.top h1 .home:hover { color: var(--accent); }
+.top h1 { margin: 0; font-size: 26px; font-weight: 600; line-height: 1.2; }
+.top h1 .home { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.top h1 .home:hover span { color: var(--accent); }
+
+/* Logo: follows light/dark like the GitHub mark; tentacle sways gently */
+.logo { width: 40px; height: 40px; flex: none; }
+.logo-mark { fill: var(--text); }
+.logo-cat { fill: var(--bg); }
+.logo-cap { fill: #6fb3e3; }
+.logo-tail {
+  transform-box: view-box;
+  transform-origin: 6.3px 13.15px;
+  animation: logo-wag 2s ease-in-out infinite alternate;
+}
+@keyframes logo-wag { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { .logo-tail { animation: none; } }
+@media (max-width: 480px) {
+  .top h1 { font-size: 22px; }
+  .logo { width: 34px; height: 34px; }
+}
 .top-actions { display: flex; gap: 8px; }
 
 /* Buttons — secondary (gray) by default, like GitHub's default button */

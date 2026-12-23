@@ -5,12 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>GIF Hub</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e8590c'/%3E%3Ctext x='16' y='21' font-family='Arial' font-weight='700' font-size='11' fill='white' text-anchor='middle'%3EGIF%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="top">
-    <h1><a class="home" href="./" title="重新整理">GIF Hub</a></h1>
+    <h1><a class="home" href="./" title="重新整理">
+      <!-- GitHub mark (Octicons mark-github) with a hachiware cap; the tentacle is split out so it can sway. -->
+      <svg class="logo" viewBox="0 0 16 16" aria-hidden="true">
+        <defs><clipPath id="logo-clip"><circle cx="8" cy="8" r="8"/></clipPath></defs>
+        <circle class="logo-cat" cx="8" cy="8" r="7.9"/>
+        <path class="logo-cap" clip-path="url(#logo-clip)" d="M0 0H16V7.05H9.15L8 5.75 6.85 7.05H0Z"/>
+        <path class="logo-mark" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07l-.04 1.12c0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/>
+        <path class="logo-cat logo-tail" d="M6.05 12.6c-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94L6.7 13.72 6.7 12.6Z"/>
+      </svg>
+      <span>GIF Hub</span>
+    </a></h1>
     <div class="top-actions">
       <button type="button" id="upload-btn" class="btn primary" hidden>上傳</button>
       <button type="button" id="settings-btn" class="btn ghost" aria-label="設定">設定</button>
