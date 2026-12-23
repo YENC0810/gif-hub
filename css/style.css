@@ -109,6 +109,8 @@ button, input { font: inherit; color: inherit; }
   border-bottom: 1px solid var(--border);
 }
 .top h1 { margin: 0; font-size: 20px; font-weight: 600; }
+.top h1 .home { color: inherit; text-decoration: none; }
+.top h1 .home:hover { color: var(--accent); }
 .top-actions { display: flex; gap: 8px; }
 
 /* Buttons — secondary (gray) by default, like GitHub's default button */
