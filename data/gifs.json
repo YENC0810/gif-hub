@@ -492,6 +492,16 @@
         "confused"
       ],
       "addedAt": "2026-12-23T10:50:30.300Z"
+    },
+    {
+      "id": "8ed4c67bbe98290f87f2ec7f3db90216a5c5723f0e4d1e82fc259ef11d02e911",
+      "file": "gifs/8ed4c67bbe98290f87f2ec7f3db90216a5c5723f0e4d1e82fc259ef11d02e911.gif",
+      "type": "image/gif",
+      "tags": [
+        "cat",
+        "dance"
+      ],
+      "addedAt": "2026-12-23T10:51:05.727Z"
     }
   ]
 }
