@@ -683,6 +683,16 @@
         "dance"
       ],
       "addedAt": "2026-12-25T05:21:49.546Z"
+    },
+    {
+      "id": "515322025bad844a5139ae810628b4d236cd938e1306704d4f12669ea3abc520",
+      "file": "gifs/515322025bad844a5139ae810628b4d236cd938e1306704d4f12669ea3abc520.gif",
+      "type": "image/gif",
+      "tags": [
+        "cat",
+        "fight"
+      ],
+      "addedAt": "2026-12-25T05:22:06.587Z"
     }
   ]
 }
